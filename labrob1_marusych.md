@@ -54,28 +54,87 @@
 
 <!-- Для URI 1–3: рядки запиту (починаються з ">") і тіло відповіді сервера. -->
 
-```text
+```
+
+# URI 1: http://www.s19.lab/items/reports?q=94&sort=x#results
+> GET /items/reports?q=94&sort=x HTTP/1.1
+> Host: www.s19.lab
+> User-Agent: curl/8.5.0
+> Accept: */*
+
+server: web-b
+Host: www.s19.lab
+request URI: /items/reports?q=94&sort=x
+path: /items/reports
+query: q=94&sort=x
+client: 10.53.1.1
+
+# URI 2: http://news.s19.lab:80/reports/?q=%D0%BA%D0%B8%D1%97%D0%B2
+> GET /reports/?q=%D0%BA%D0%B8%D1%97%D0%B2 HTTP/1.1
+> Host: news.s19.lab
+> User-Agent: curl/8.5.0
+> Accept: */*
+
+server: web-b
+Host: news.s19.lab
+request URI: /reports/?q=%D0%BA%D0%B8%D1%97%D0%B2
+path: /reports/
+query: q=%D0%BA%D0%B8%D1%97%D0%B2
+client: 10.53.1.1
+
+# URI 3: http://user:pass@stage.s19.lab/items#summary
+> GET /items HTTP/1.1
+> Host: stage.s19.lab
+> Authorization: Basic dXNlcjpwYXNz
+> User-Agent: curl/8.5.0
+> Accept: */*
+
+server: web-b
+Host: stage.s19.lab
+request URI: /items
+path: /items
+query: 
+client: 10.53.1.1
 
 ```
 
 Значення заголовка `Authorization` і результат декодування:
 
-```text
+```
+
+Заголовок: Authorization: Basic dXNlcjpwYXNz
+Схема: Basic (Base64)
+Закодоване значення: dXNlcjpwYXNz
+Результат декодування (Base64 -> UTF-8/ASCII): user:pass
 
 ```
 
 URI 4: етап, на якому запит не вдається (пошук імені / TCP / TLS), і рядки виводу, що це підтверджують:
 
-```text
+```
+
+Етап, на якому запит не вдається: TCP (встановлення з'єднання з портом 9443; до TLS не доходить).
+
+* Host www.s19.lab:9443 was resolved.
+* IPv4: 10.53.0.81
+*   Trying 10.53.0.81:9443...
+* connect to 10.53.0.81 port 9443 from 10.53.1.1 port 36620 failed: Connection refused
+* Failed to connect to www.s19.lab port 9443 after 1 ms: Couldn't connect to server
+curl: (7) Failed to connect to www.s19.lab port 9443 after 1 ms: Couldn't connect to server
 
 ```
 
 | Запит | `request URI`, отриманий сервером | `path`, отриманий сервером |
 |---|---|---|
-| звичайний | | |
-| `--path-as-is` | | |
+| звичайний | /reports | /reports |
+| `--path-as-is` | /items/../reports | /reports |
 
 Розбіжності між URI та тим, що отримав сервер, і їх пояснення:
+
+Фрагмент (#...) не передається на сервер: у URI 1 (#results) і URI 3 (#summary) частина після # обробляється лише на стороні клієнта й у HTTP-запиті GET до сервера не відправляється.
+Явний стандартний порт (:80) у рядку запиту не дублюється: у URI 2 вказано :80, але в рядку запиту йде GET /reports/?q=%D0%BA%D0%B8%D1%97%D0%B2 HTTP/1.1 і Host: news.s19.lab (без :80, оскільки це порт за замовчуванням для http).
+URI 4 запит взагалі не доходить до HTTP-рівня: через Connection refused на порту 9443 ([https://www.s19.lab:9443/items/../reports](https://www.s19.lab:9443/items/../reports)) HTTP-запит і його параметри (request URI, path) сервер не отримує.
+
 
 ## Завдання 2. Проходження ієрархії вручну
 
